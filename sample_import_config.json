@@ -1,0 +1,26 @@
+[
+  {
+    "audio_path": "/path/to/motor_bearing_wear_001.wav",
+    "machine_type": "电机",
+    "anomaly_type": "轴承磨损",
+    "severity": "中等",
+    "description": "电机轴承出现磨损，运行时有明显的摩擦声音",
+    "rpm": 1500,
+    "power_kw": 5,
+    "location": "车间A",
+    "operator": "张三",
+    "maintenance_date": "2024-01-15"
+  },
+  {
+    "audio_path": "/path/to/pump_cavitation_001.wav",
+    "machine_type": "水泵",
+    "anomaly_type": "气蚀",
+    "severity": "严重",
+    "description": "水泵出现气蚀现象，有明显的爆裂声",
+    "flow_rate_lpm": 100,
+    "pressure_bar": 2.5,
+    "location": "车间B",
+    "operator": "李四",
+    "maintenance_date": "2024-01-16"
+  }
+]
