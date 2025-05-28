@@ -1,0 +1,982 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Tiny Transformer 模型性能指标详解</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Microsoft YaHei', 'PingFang SC', 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: #333;
+            overflow: hidden;
+        }
+        
+        .presentation-container {
+            width: 100vw;
+            height: 100vh;
+            position: relative;
+        }
+        
+        .slide {
+            width: 100%;
+            height: 100%;
+            position: absolute;
+            display: flex;
+            flex-direction: column;
+            justify-content: flex-start;
+            align-items: center;
+            padding: 40px 60px;
+            opacity: 0;
+            transform: translateX(100%);
+            transition: all 0.8s cubic-bezier(0.25, 0.46, 0.45, 0.94);
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            overflow-y: auto;
+        }
+
+        .slide.active {
+            opacity: 1;
+            transform: translateX(0);
+        }
+        
+
+
+        .slide.prev {
+            transform: translateX(-100%);
+        }
+
+        .slide h1 {
+            font-size: 3rem;
+            color: #2c3e50;
+            margin-bottom: 20px;
+            text-align: center;
+            background: linear-gradient(45deg, #667eea, #764ba2);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            animation: fadeInUp 1s ease-out;
+        }
+
+        .slide h2 {
+            font-size: 2.2rem;
+            color: #34495e;
+            margin-bottom: 25px;
+            text-align: center;
+            animation: fadeInUp 1s ease-out 0.2s both;
+        }
+
+        .content {
+            max-width: 1100px;
+            width: 100%;
+            text-align: left;
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+        }
+
+        .intro-text {
+            font-size: 1.3rem;
+            line-height: 1.6;
+            color: #555;
+            text-align: center;
+            margin-bottom: 30px;
+            animation: fadeInUp 1s ease-out 0.6s both;
+        }
+        
+        .metric-section {
+            background: #f8f9fa;
+            border-radius: 12px;
+            padding: 20px;
+            border-left: 6px solid;
+        }
+        
+        .forecasting { border-left-color: #e74c3c; }
+        .classification { border-left-color: #3498db; }
+        .anomaly { border-left-color: #f39c12; }
+        
+        .metric-header {
+            display: flex;
+            align-items: center;
+            margin-bottom: 25px;
+        }
+        
+        .metric-icon {
+            font-size: 3em;
+            margin-right: 20px;
+        }
+        
+        .metric-title {
+            flex-grow: 1;
+        }
+        
+        .metric-title h2 {
+            font-size: 1.8em;
+            margin-bottom: 5px;
+        }
+        
+        .metric-subtitle {
+            color: #7f8c8d;
+            font-size: 1.1em;
+        }
+        
+        .explanation-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+            margin-bottom: 20px;
+        }
+        
+        .explanation-box {
+            background: white;
+            padding: 15px;
+            border-radius: 8px;
+            border: 2px solid #ecf0f1;
+        }
+        
+        .explanation-box h4 {
+            color: #2c3e50;
+            margin-bottom: 10px;
+            font-size: 1.1em;
+        }
+        
+        .explanation-box p {
+            font-size: 0.9em;
+            line-height: 1.4;
+        }
+        
+        .results-container {
+            background: white;
+            border-radius: 8px;
+            padding: 20px;
+            border: 2px solid #ecf0f1;
+        }
+        
+        .results-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 15px;
+        }
+        
+        .result-card {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 15px;
+            border-radius: 8px;
+            text-align: center;
+        }
+        
+        .result-card h5 {
+            font-size: 1.1em;
+            margin-bottom: 10px;
+            opacity: 0.9;
+        }
+        
+        .result-value {
+            font-size: 2em;
+            font-weight: bold;
+            margin-bottom: 8px;
+        }
+        
+        .result-interpretation {
+            font-size: 0.9em;
+            opacity: 0.8;
+        }
+        
+        .interpretation-badge {
+            display: inline-block;
+            padding: 8px 15px;
+            border-radius: 20px;
+            font-size: 0.9em;
+            font-weight: bold;
+            margin-top: 15px;
+        }
+        
+        .excellent { background: #27ae60; color: white; }
+        .good { background: #f39c12; color: white; }
+        .fair { background: #e67e22; color: white; }
+        
+        .highlight-box {
+            background: linear-gradient(135deg, #74b9ff 0%, #0984e3 100%);
+            color: white;
+            padding: 15px;
+            border-radius: 8px;
+            margin-top: 15px;
+        }
+        
+        .highlight-box h4 {
+            margin-bottom: 10px;
+        }
+        
+        .key-insight {
+            background: #fff3cd;
+            border: 1px solid #ffeaa7;
+            padding: 12px;
+            border-radius: 6px;
+            margin-top: 12px;
+            font-size: 0.9em;
+        }
+        
+        .key-insight::before {
+            content: "💡 ";
+            font-size: 1.2em;
+        }
+        
+        .navigation {
+            position: fixed;
+            bottom: 30px;
+            left: 50%;
+            transform: translateX(-50%);
+            display: flex;
+            gap: 15px;
+            z-index: 1000;
+        }
+
+        .nav-btn {
+            padding: 12px 24px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            border-radius: 25px;
+            cursor: pointer;
+            font-size: 1rem;
+            font-weight: bold;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.2);
+        }
+
+        .nav-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(0,0,0,0.3);
+        }
+
+        .nav-btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .slide-counter {
+            position: fixed;
+            top: 30px;
+            right: 30px;
+            background: rgba(255,255,255,0.9);
+            padding: 10px 20px;
+            border-radius: 20px;
+            font-weight: bold;
+            color: #333;
+            z-index: 1000;
+        }
+
+        .progress-bar {
+            position: fixed;
+            top: 0;
+            left: 0;
+            height: 4px;
+            background: linear-gradient(90deg, #667eea 0%, #764ba2 100%);
+            transition: width 0.3s ease;
+            z-index: 1000;
+        }
+
+        @keyframes fadeInUp {
+            from {
+                opacity: 0;
+                transform: translateY(30px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        @keyframes slideInUp {
+            from {
+                opacity: 0;
+                transform: translateY(50px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        @media (max-width: 768px) {
+            .explanation-grid {
+                grid-template-columns: 1fr;
+                gap: 15px;
+            }
+            
+            .slide h1 {
+                font-size: 2.2rem;
+            }
+            
+            .slide h2 {
+                font-size: 1.8rem;
+                margin-bottom: 20px;
+            }
+            
+            .slide {
+                padding: 20px 15px;
+            }
+            
+            .metric-section {
+                padding: 15px;
+            }
+            
+            .explanation-box {
+                padding: 12px;
+            }
+            
+            .explanation-box h4 {
+                font-size: 1em;
+            }
+            
+            .explanation-box p {
+                font-size: 0.85em;
+            }
+            
+            .results-grid {
+                grid-template-columns: 1fr;
+                gap: 10px;
+            }
+        }
+
+        /* 打印样式 */
+        @media print {
+            * {
+                -webkit-print-color-adjust: exact !important;
+                color-adjust: exact !important;
+                print-color-adjust: exact !important;
+            }
+            
+            body {
+                background: white !important;
+                overflow: visible !important;
+            }
+            
+            .presentation-container {
+                width: 100% !important;
+                height: auto !important;
+                position: static !important;
+            }
+            
+            .slide {
+                position: static !important;
+                opacity: 1 !important;
+                transform: none !important;
+                display: block !important;
+                width: 100% !important;
+                height: auto !important;
+                min-height: 100vh;
+                padding: 40px 30px !important;
+                margin-bottom: 0 !important;
+                background: white !important;
+                backdrop-filter: none !important;
+                page-break-after: always;
+                page-break-inside: avoid;
+            }
+            
+            .slide:last-child {
+                page-break-after: auto;
+            }
+            
+            .slide h1 {
+                font-size: 2.5rem !important;
+                color: #2c3e50 !important;
+                margin-bottom: 25px !important;
+                text-align: center !important;
+                background: none !important;
+                -webkit-background-clip: initial !important;
+                -webkit-text-fill-color: initial !important;
+                animation: none !important;
+            }
+            
+            .slide h2 {
+                font-size: 2rem !important;
+                color: #34495e !important;
+                margin-bottom: 20px !important;
+                text-align: center !important;
+                animation: none !important;
+            }
+            
+            .slide h3 {
+                color: #2c3e50 !important;
+                font-size: 1.5rem !important;
+            }
+            
+            .content {
+                max-width: 100% !important;
+                width: 100% !important;
+                flex: none !important;
+                display: block !important;
+            }
+            
+            .intro-text {
+                font-size: 1.2rem !important;
+                line-height: 1.6 !important;
+                color: #555 !important;
+                text-align: center !important;
+                margin-bottom: 25px !important;
+                animation: none !important;
+            }
+            
+            .metric-section {
+                background: #f8f9fa !important;
+                border-radius: 8px !important;
+                padding: 20px !important;
+                border-left: 6px solid !important;
+                margin-bottom: 20px !important;
+                page-break-inside: avoid;
+            }
+            
+            .forecasting { 
+                border-left-color: #e74c3c !important; 
+            }
+            
+            .classification { 
+                border-left-color: #3498db !important; 
+            }
+            
+            .anomaly { 
+                border-left-color: #f39c12 !important; 
+            }
+            
+            .metric-header {
+                display: flex !important;
+                align-items: center !important;
+                margin-bottom: 15px !important;
+            }
+            
+            .metric-icon {
+                font-size: 2rem !important;
+                margin-right: 15px !important;
+            }
+            
+            .explanation-grid {
+                display: grid !important;
+                grid-template-columns: 1fr 1fr !important;
+                gap: 15px !important;
+                margin-bottom: 15px !important;
+            }
+            
+            .explanation-box {
+                background: white !important;
+                padding: 15px !important;
+                border-radius: 6px !important;
+                border: 2px solid #ecf0f1 !important;
+                page-break-inside: avoid;
+            }
+            
+            .explanation-box h4 {
+                color: #2c3e50 !important;
+                margin-bottom: 8px !important;
+                font-size: 1rem !important;
+            }
+            
+            .explanation-box p {
+                font-size: 0.9rem !important;
+                line-height: 1.4 !important;
+                color: #333 !important;
+            }
+            
+            .results-container {
+                background: white !important;
+                border-radius: 6px !important;
+                padding: 15px !important;
+                border: 2px solid #ecf0f1 !important;
+                margin-bottom: 15px !important;
+                page-break-inside: avoid;
+            }
+            
+            .results-grid {
+                display: grid !important;
+                grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)) !important;
+                gap: 15px !important;
+            }
+            
+            .result-card {
+                background: linear-gradient(135deg, #667eea 0%, #764ba2 100%) !important;
+                color: white !important;
+                padding: 15px !important;
+                border-radius: 6px !important;
+                text-align: center !important;
+                page-break-inside: avoid;
+            }
+            
+            .result-card h5 {
+                font-size: 1rem !important;
+                margin-bottom: 8px !important;
+                opacity: 1 !important;
+                color: white !important;
+            }
+            
+            .result-value {
+                font-size: 1.8rem !important;
+                font-weight: bold !important;
+                margin-bottom: 6px !important;
+                color: white !important;
+            }
+            
+            .result-interpretation {
+                font-size: 0.85rem !important;
+                opacity: 1 !important;
+                color: rgba(255,255,255,0.9) !important;
+            }
+            
+            .interpretation-badge {
+                display: inline-block !important;
+                padding: 6px 12px !important;
+                border-radius: 15px !important;
+                font-size: 0.8rem !important;
+                font-weight: bold !important;
+                margin-top: 10px !important;
+            }
+            
+            .excellent { 
+                background: #27ae60 !important; 
+                color: white !important; 
+            }
+            
+            .good { 
+                background: #f39c12 !important; 
+                color: white !important; 
+            }
+            
+            .highlight-box {
+                background: linear-gradient(135deg, #74b9ff 0%, #0984e3 100%) !important;
+                color: white !important;
+                padding: 15px !important;
+                border-radius: 6px !important;
+                margin-top: 15px !important;
+                page-break-inside: avoid;
+            }
+            
+            .highlight-box h4 {
+                margin-bottom: 8px !important;
+                color: white !important;
+            }
+            
+            .highlight-box p {
+                color: white !important;
+            }
+            
+            .key-insight {
+                background: #fff3cd !important;
+                border: 1px solid #ffeaa7 !important;
+                padding: 12px !important;
+                border-radius: 6px !important;
+                margin-top: 12px !important;
+                font-size: 0.9rem !important;
+                page-break-inside: avoid;
+            }
+            
+            .key-insight::before {
+                content: "💡 " !important;
+                font-size: 1.1rem !important;
+            }
+            
+            /* 隐藏导航元素 */
+            .navigation,
+            .nav-btn,
+            .slide-counter,
+            .progress-bar {
+                display: none !important;
+            }
+            
+            /* 第5页特殊样式 */
+            .slide:nth-child(6) .results-grid {
+                grid-template-columns: repeat(3, 1fr) !important;
+            }
+            
+            /* 确保渐变背景在打印时显示 */
+            .slide:nth-child(6) > .content > div:first-child {
+                background: linear-gradient(135deg, #00b894 0%, #00cec9 100%) !important;
+                color: white !important;
+                padding: 20px !important;
+                border-radius: 8px !important;
+                text-align: center !important;
+                margin-bottom: 20px !important;
+            }
+            
+            .slide:nth-child(6) > .content > div:first-child h3 {
+                color: white !important;
+                margin-bottom: 12px !important;
+                font-size: 1.3rem !important;
+            }
+            
+            .slide:nth-child(6) > .content > div:first-child p {
+                color: white !important;
+                font-size: 1rem !important;
+                line-height: 1.5 !important;
+            }
+        }
+    </style>
+</head>
+<body>
+
+<div class="presentation-container">
+    <div class="progress-bar" id="progressBar"></div>
+    <div class="slide-counter" id="slideCounter">1 / 5</div>
+
+    <!-- 幻灯片 1: 标题页 -->
+    <div class="slide active" style="justify-content: center;">
+        <h1>🤖 Tiny Transformer 模型性能全解析</h1>
+        <p class="intro-text">
+            在嵌入式 FPGA 上实现的三大时间序列任务性能评估<br>
+            探索资源受限环境下的智能感知解决方案
+        </p>
+    </div>
+
+    <!-- 幻灯片 2: 时间序列预测 -->
+    <div class="slide">
+        <h2>📈 时间序列预测</h2>
+        <div class="content">
+            <div class="metric-section forecasting">
+                <div class="metric-header">
+                    <div class="metric-icon">📈</div>
+                    <div class="metric-title">
+                        <h3 style="font-size: 1.8em; margin-bottom: 5px;">时间序列预测 (Time-Series Forecasting)</h3>
+                        <div class="metric-subtitle">评估指标：RMSE (均方根误差) - 越小越好</div>
+                    </div>
+                </div>
+
+            <div class="explanation-grid">
+                <div class="explanation-box">
+                    <h4>🎯 什么是 RMSE？</h4>
+                    <p><strong>RMSE</strong> 衡量的是预测值与真实值之间的平均偏差程度。想象一下天气预报：如果预测明天气温 25°C，实际是 23°C，那就有 2°C 的误差。RMSE 就是把所有这些误差平方后再开根号，得到一个综合的误差指标。</p>
+                </div>
+                
+                <div class="explanation-box">
+                    <h4>🔍 如何理解这个数字？</h4>
+                    <p>RMSE 的单位与原始数据相同。比如预测交通流量时，RMSE = 0.194 意味着每次预测平均偏差约 0.2 个车流单位。数值越小，说明模型的预测精度越高，越接近真实情况。</p>
+                </div>
+            </div>
+
+            <div class="results-container">
+                <h4 style="margin-bottom: 20px; color: #2c3e50;">📊 实际测试结果</h4>
+                <div class="results-grid">
+                    <div class="result-card">
+                        <h5>PeMS 交通流量数据集</h5>
+                        <div class="result-value">0.194</div>
+                        <div class="result-interpretation">预测误差很小，模型能准确预测交通流量变化</div>
+                        <div class="interpretation-badge excellent">精度优秀</div>
+                    </div>
+                    
+                    <div class="result-card">
+                        <h5>AirU 空气质量数据集</h5>
+                        <div class="result-value">4.853</div>
+                        <div class="result-interpretation">考虑到空气质量指标的变化范围，这个误差属于可接受范围</div>
+                        <div class="interpretation-badge good">精度良好</div>
+                    </div>
+                </div>
+            </div>
+
+                <div class="key-insight">
+                    <strong>关键洞察：</strong>在硬件资源极其受限的嵌入式 FPGA 上，模型仍能维持相当不错的预测精度，这对于实时边缘计算应用具有重要意义。
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 幻灯片 3: 时间序列分类 -->
+    <div class="slide">
+        <h2>🎯 时间序列分类</h2>
+        <div class="content">
+
+            <div class="metric-section classification">
+                <div class="metric-header">
+                    <div class="metric-icon">🎯</div>
+                    <div class="metric-title">
+                        <h3 style="font-size: 1.8em; margin-bottom: 5px;">时间序列分类 (Time-Series Classification)</h3>
+                        <div class="metric-subtitle">评估指标：Accuracy (准确率) - 越高越好</div>
+                    </div>
+                </div>
+
+            <div class="explanation-grid">
+                <div class="explanation-box">
+                    <h4>🎯 什么是准确率？</h4>
+                    <p><strong>准确率</strong> 是最直观的分类性能指标，表示模型正确分类的样本占总样本的比例。比如识别人体动作：走路、跑步、坐着等，如果 100 次识别中有 82 次是对的，准确率就是 82%。</p>
+                </div>
+                
+                <div class="explanation-box">
+                    <h4>🔍 在人体活动识别中的意义</h4>
+                    <p>对于可穿戴设备和健康监测，准确率直接影响用户体验。80%+ 的准确率意味着设备能可靠地识别用户的基本活动状态，为健康数据收集和分析提供可信的基础。</p>
+                </div>
+            </div>
+
+            <div class="results-container">
+                <h4 style="margin-bottom: 20px; color: #2c3e50;">📊 实际测试结果</h4>
+                <div class="results-grid">
+                    <div class="result-card">
+                        <h5>UCIHAR 人体活动识别</h5>
+                        <div class="result-value">82.4%</div>
+                        <div class="result-interpretation">能准确识别走路、上楼、坐着等 6 种基本活动</div>
+                        <div class="interpretation-badge good">识别效果良好</div>
+                    </div>
+                    
+                    <div class="result-card">
+                        <h5>WISDM 运动数据集</h5>
+                        <div class="result-value">83.9%</div>
+                        <div class="result-interpretation">在运动模式识别上表现稍好，识别精度更高</div>
+                        <div class="interpretation-badge good">识别效果良好</div>
+                    </div>
+                </div>
+            </div>
+
+                <div class="highlight-box">
+                    <h4>💫 应用场景示例</h4>
+                    <p>在智能手环或手表中，83% 的准确率意味着用户一天中的活动状态基本能被正确识别。比如你走了 100 分钟，设备会正确识别其中的 83 分钟为"走路"状态，这对于计步、卡路里消耗计算等功能来说已经相当实用。</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 幻灯片 4: 时间序列异常检测 -->
+    <div class="slide">
+        <h2>⚠️ 时间序列异常检测</h2>
+        <div class="content">
+
+            <div class="metric-section anomaly">
+                <div class="metric-header">
+                    <div class="metric-icon">⚠️</div>
+                    <div class="metric-title">
+                        <h3 style="font-size: 1.8em; margin-bottom: 5px;">时间序列异常检测 (Anomaly Detection)</h3>
+                        <div class="metric-subtitle">评估指标：F1 Score (F1 分数) - 越高越好</div>
+                    </div>
+                </div>
+
+            <div class="explanation-grid">
+                <div class="explanation-box">
+                    <h4>🎯 什么是 F1 Score？</h4>
+                    <p><strong>F1 分数</strong> 综合考虑了两个关键能力：<br>
+                    🔍 <strong>召回率 (Recall)</strong>：能找出多少真正的异常？（不能漏掉真问题）<br>
+                    🎯 <strong>精确率 (Precision)</strong>：报告的异常中有多少是真的？（不能乱报警）<br>
+                    F1 是这两者的调和平均数，平衡"找得全"和"找得准"。</p>
+                </div>
+                
+                <div class="explanation-box">
+                    <h4>🔍 为什么异常检测需要 F1？</h4>
+                    <p>在异常检测中，正常情况远多于异常情况。如果只看准确率，一个从不报警的模型可能有 99% 准确率（因为 99% 时间都是正常的），但这样的模型毫无用处。F1 分数确保模型既能发现真正的异常，又不会频繁误报。</p>
+                </div>
+            </div>
+
+            <div class="results-container">
+                <h4 style="margin-bottom: 20px; color: #2c3e50;">📊 实际测试结果</h4>
+                <div class="results-grid">
+                    <div class="result-card">
+                        <h5>ALFA 无人机异常检测</h5>
+                        <div class="result-value">0.889</div>
+                        <div class="result-interpretation">能很好地检测出无人机的异常飞行状态，如电机故障、传感器漂移等</div>
+                        <div class="interpretation-badge excellent">检测效果优秀</div>
+                    </div>
+                    
+                    <div class="result-card">
+                        <h5>SKAB 水泵系统异常检测</h5>
+                        <div class="result-value">0.765</div>
+                        <div class="result-interpretation">能够识别水泵系统的大部分异常情况，在工业监控中实用</div>
+                        <div class="interpretation-badge good">检测效果良好</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="highlight-box">
+                <h4>🏭 实际应用价值</h4>
+                <p><strong>ALFA (0.889)</strong>：在无人机监控中，这意味着系统能及时发现约 89% 的真实故障，同时避免大部分误报，对于无人机安全飞行至关重要。</p>
+                <p><strong>SKAB (0.765)</strong>：在工业设备监控中，系统能识别大部分设备异常状态，帮助预防设备故障和维护成本。</p>
+            </div>
+
+                <div class="key-insight">
+                    <strong>技术突破：</strong>这是首次在如此资源受限的嵌入式硬件上实现多任务 Transformer 模型，为边缘 AI 在实时监控和预警系统中的应用开辟了新路径。
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 幻灯片 5: 总结 -->
+    <div class="slide">
+        <h2>🚀 总结与展望</h2>
+        <div class="content">
+            <div style="background: linear-gradient(135deg, #00b894 0%, #00cec9 100%); color: white; padding: 20px; border-radius: 12px; text-align: center;">
+                <h3 style="margin-bottom: 12px; font-size: 1.3em;">🎯 核心成果</h3>
+                <p style="font-size: 1em; line-height: 1.5;">Tiny Transformer 在嵌入式 FPGA 上实现了<strong>预测精度优秀</strong>、<strong>分类准确率良好</strong>、<strong>异常检测可靠</strong>的全面性能，为资源受限环境下的智能感知应用提供了实用的解决方案。</p>
+            </div>
+            
+            <div style="margin-top: 20px;">
+                <h3 style="color: #2c3e50; margin-bottom: 15px; font-size: 1.3em;">📊 性能亮点</h3>
+                <div class="results-grid">
+                    <div class="result-card">
+                        <h5>时间序列预测</h5>
+                        <div class="result-value">0.194</div>
+                        <div class="result-interpretation">RMSE - 交通流量预测精度优秀</div>
+                    </div>
+                    <div class="result-card">
+                        <h5>活动识别分类</h5>
+                        <div class="result-value">83.9%</div>
+                        <div class="result-interpretation">准确率 - 人体活动识别效果良好</div>
+                    </div>
+                    <div class="result-card">
+                        <h5>异常检测</h5>
+                        <div class="result-value">0.889</div>
+                        <div class="result-interpretation">F1分数 - 无人机异常检测优秀</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="navigation">
+        <button class="nav-btn" id="prevBtn" onclick="changeSlide(-1)">← 上一页</button>
+        <button class="nav-btn" id="printBtn" onclick="printPresentation()" style="background: linear-gradient(135deg, #00b894 0%, #00cec9 100%);">🖨️ 打印全部</button>
+        <button class="nav-btn" id="nextBtn" onclick="changeSlide(1)">下一页 →</button>
+    </div>
+</div>
+
+<script>
+    let currentSlide = 0;
+    const slides = document.querySelectorAll('.slide');
+    const totalSlides = slides.length;
+
+    function updateSlideCounter() {
+        document.getElementById('slideCounter').textContent = `${currentSlide + 1} / ${totalSlides}`;
+    }
+
+    function updateProgressBar() {
+        const progress = ((currentSlide + 1) / totalSlides) * 100;
+        document.getElementById('progressBar').style.width = progress + '%';
+    }
+
+    function showSlide(n) {
+        slides.forEach((slide, index) => {
+            slide.classList.remove('active', 'prev');
+            if (index === n) {
+                slide.classList.add('active');
+            } else if (index < n) {
+                slide.classList.add('prev');
+            }
+        });
+
+        // 更新导航按钮状态
+        document.getElementById('prevBtn').disabled = (n === 0);
+        document.getElementById('nextBtn').disabled = (n === totalSlides - 1);
+
+        updateSlideCounter();
+        updateProgressBar();
+    }
+
+    function changeSlide(direction) {
+        const newSlide = currentSlide + direction;
+        if (newSlide >= 0 && newSlide < totalSlides) {
+            currentSlide = newSlide;
+            showSlide(currentSlide);
+        }
+    }
+
+    // 键盘导航
+    document.addEventListener('keydown', function(e) {
+        if (e.key === 'ArrowLeft') {
+            changeSlide(-1);
+        } else if (e.key === 'ArrowRight') {
+            changeSlide(1);
+        }
+    });
+
+    // 触摸滑动支持
+    let startX = 0;
+    let endX = 0;
+
+    document.addEventListener('touchstart', function(e) {
+        startX = e.touches[0].clientX;
+    });
+
+    document.addEventListener('touchend', function(e) {
+        endX = e.changedTouches[0].clientX;
+        const diff = startX - endX;
+        
+        if (Math.abs(diff) > 50) { // 最小滑动距离
+            if (diff > 0) {
+                changeSlide(1); // 向左滑动，下一页
+            } else {
+                changeSlide(-1); // 向右滑动，上一页
+            }
+        }
+    });
+
+    // 初始化
+    showSlide(0);
+
+    // 自动播放功能（可选）
+    let autoPlay = false;
+    let autoPlayInterval;
+
+    function toggleAutoPlay() {
+        if (autoPlay) {
+            clearInterval(autoPlayInterval);
+            autoPlay = false;
+        } else {
+            autoPlayInterval = setInterval(() => {
+                if (currentSlide < totalSlides - 1) {
+                    changeSlide(1);
+                } else {
+                    currentSlide = -1;
+                    changeSlide(1);
+                }
+            }, 5000);
+            autoPlay = true;
+        }
+    }
+
+    // 双击切换自动播放
+    document.addEventListener('dblclick', toggleAutoPlay);
+
+    // 打印功能
+    function printPresentation() {
+        // 显示所有幻灯片用于打印
+        slides.forEach(slide => {
+            slide.classList.add('active');
+        });
+        
+        // 触发打印
+        window.print();
+        
+        // 打印完成后恢复正常显示
+        setTimeout(() => {
+            slides.forEach((slide, index) => {
+                slide.classList.remove('active', 'prev');
+                if (index === currentSlide) {
+                    slide.classList.add('active');
+                } else if (index < currentSlide) {
+                    slide.classList.add('prev');
+                }
+            });
+        }, 1000);
+    }
+
+    // 监听打印事件
+    window.addEventListener('beforeprint', function() {
+        // 在打印前显示所有幻灯片
+        slides.forEach(slide => {
+            slide.classList.add('active');
+        });
+    });
+
+    window.addEventListener('afterprint', function() {
+        // 打印后恢复正常显示
+        slides.forEach((slide, index) => {
+            slide.classList.remove('active', 'prev');
+            if (index === currentSlide) {
+                slide.classList.add('active');
+            } else if (index < currentSlide) {
+                slide.classList.add('prev');
+            }
+        });
+    });
+</script>
+
+</body>
+</html>

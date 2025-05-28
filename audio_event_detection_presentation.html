@@ -1,0 +1,628 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>音频事件检测 (AED) - 技术前沿与发展趋势</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Microsoft YaHei', 'PingFang SC', 'Helvetica Neue', Arial, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: #333;
+            overflow: hidden;
+        }
+
+        .presentation-container {
+            width: 100vw;
+            height: 100vh;
+            position: relative;
+        }
+
+        .slide {
+            width: 100%;
+            height: 100%;
+            position: absolute;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            padding: 60px;
+            opacity: 0;
+            transform: translateX(100%);
+            transition: all 0.8s cubic-bezier(0.25, 0.46, 0.45, 0.94);
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+        }
+
+        .slide.active {
+            opacity: 1;
+            transform: translateX(0);
+        }
+
+        .slide.prev {
+            transform: translateX(-100%);
+        }
+
+        .slide h1 {
+            font-size: 3.5rem;
+            color: #2c3e50;
+            margin-bottom: 30px;
+            text-align: center;
+            background: linear-gradient(45deg, #667eea, #764ba2);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            animation: fadeInUp 1s ease-out;
+        }
+
+        .slide h2 {
+            font-size: 2.5rem;
+            color: #34495e;
+            margin-bottom: 40px;
+            text-align: center;
+            animation: fadeInUp 1s ease-out 0.2s both;
+        }
+
+        .slide h3 {
+            font-size: 2rem;
+            color: #2980b9;
+            margin-bottom: 20px;
+            animation: fadeInUp 1s ease-out 0.4s both;
+        }
+
+        .content {
+            max-width: 1200px;
+            width: 100%;
+            text-align: left;
+        }
+
+        .intro-text {
+            font-size: 1.4rem;
+            line-height: 1.8;
+            color: #555;
+            text-align: center;
+            margin-bottom: 40px;
+            animation: fadeInUp 1s ease-out 0.6s both;
+        }
+
+        .trend-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 30px;
+            margin-bottom: 40px;
+        }
+
+        .trend-card {
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+            padding: 30px;
+            border-radius: 15px;
+            color: white;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+            transform: translateY(50px);
+            opacity: 0;
+            animation: slideInUp 0.8s ease-out forwards;
+        }
+
+        .trend-card:nth-child(1) { animation-delay: 0.2s; }
+        .trend-card:nth-child(2) { animation-delay: 0.4s; }
+        .trend-card:nth-child(3) { animation-delay: 0.6s; }
+        .trend-card:nth-child(4) { animation-delay: 0.8s; }
+
+        .trend-card h4 {
+            font-size: 1.3rem;
+            margin-bottom: 15px;
+            color: #fff;
+        }
+
+        .trend-card p {
+            font-size: 1rem;
+            line-height: 1.6;
+            color: rgba(255,255,255,0.9);
+        }
+
+        .challenge-list {
+            list-style: none;
+            padding: 0;
+        }
+
+        .challenge-list li {
+            background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+            margin: 15px 0;
+            padding: 20px;
+            border-radius: 10px;
+            color: white;
+            font-size: 1.2rem;
+            transform: translateX(-50px);
+            opacity: 0;
+            animation: slideInLeft 0.8s ease-out forwards;
+        }
+
+        .challenge-list li:nth-child(1) { animation-delay: 0.3s; }
+        .challenge-list li:nth-child(2) { animation-delay: 0.5s; }
+
+        .innovation-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(350px, 1fr));
+            gap: 25px;
+            margin-bottom: 30px;
+        }
+
+        .innovation-item {
+            background: linear-gradient(135deg, #a8edea 0%, #fed6e3 100%);
+            padding: 25px;
+            border-radius: 12px;
+            box-shadow: 0 8px 25px rgba(0,0,0,0.15);
+            transform: scale(0.8);
+            opacity: 0;
+            animation: zoomIn 0.8s ease-out forwards;
+        }
+
+        .innovation-item:nth-child(1) { animation-delay: 0.2s; }
+        .innovation-item:nth-child(2) { animation-delay: 0.4s; }
+
+        .innovation-item h4 {
+            color: #2c3e50;
+            font-size: 1.4rem;
+            margin-bottom: 12px;
+        }
+
+        .innovation-item p {
+            color: #555;
+            line-height: 1.6;
+        }
+
+        .papers-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(400px, 1fr));
+            gap: 20px;
+        }
+
+        .paper-card {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            padding: 25px;
+            border-radius: 12px;
+            color: white;
+            box-shadow: 0 8px 25px rgba(0,0,0,0.2);
+            transform: rotateY(90deg);
+            opacity: 0;
+            animation: flipIn 1s ease-out forwards;
+        }
+
+        .paper-card:nth-child(1) { animation-delay: 0.1s; }
+        .paper-card:nth-child(2) { animation-delay: 0.3s; }
+        .paper-card:nth-child(3) { animation-delay: 0.5s; }
+        .paper-card:nth-child(4) { animation-delay: 0.7s; }
+        .paper-card:nth-child(5) { animation-delay: 0.9s; }
+
+        .paper-card h4 {
+            font-size: 1.2rem;
+            margin-bottom: 10px;
+            color: #fff;
+        }
+
+        .paper-card p {
+            font-size: 0.95rem;
+            line-height: 1.5;
+            color: rgba(255,255,255,0.9);
+            margin-bottom: 10px;
+        }
+
+        .paper-link {
+            color: #ffd700;
+            text-decoration: none;
+            font-weight: bold;
+            font-size: 0.9rem;
+        }
+
+        .paper-link:hover {
+            text-decoration: underline;
+        }
+
+        .navigation {
+            position: fixed;
+            bottom: 30px;
+            left: 50%;
+            transform: translateX(-50%);
+            display: flex;
+            gap: 15px;
+            z-index: 1000;
+        }
+
+        .nav-btn {
+            padding: 12px 24px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            border-radius: 25px;
+            cursor: pointer;
+            font-size: 1rem;
+            font-weight: bold;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.2);
+        }
+
+        .nav-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(0,0,0,0.3);
+        }
+
+        .nav-btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .slide-counter {
+            position: fixed;
+            top: 30px;
+            right: 30px;
+            background: rgba(255,255,255,0.9);
+            padding: 10px 20px;
+            border-radius: 20px;
+            font-weight: bold;
+            color: #333;
+            z-index: 1000;
+        }
+
+        .progress-bar {
+            position: fixed;
+            top: 0;
+            left: 0;
+            height: 4px;
+            background: linear-gradient(90deg, #667eea 0%, #764ba2 100%);
+            transition: width 0.3s ease;
+            z-index: 1000;
+        }
+
+        @keyframes fadeInUp {
+            from {
+                opacity: 0;
+                transform: translateY(30px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        @keyframes slideInUp {
+            from {
+                opacity: 0;
+                transform: translateY(50px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        @keyframes slideInLeft {
+            from {
+                opacity: 0;
+                transform: translateX(-50px);
+            }
+            to {
+                opacity: 1;
+                transform: translateX(0);
+            }
+        }
+
+        @keyframes zoomIn {
+            from {
+                opacity: 0;
+                transform: scale(0.8);
+            }
+            to {
+                opacity: 1;
+                transform: scale(1);
+            }
+        }
+
+        @keyframes flipIn {
+            from {
+                opacity: 0;
+                transform: rotateY(90deg);
+            }
+            to {
+                opacity: 1;
+                transform: rotateY(0);
+            }
+        }
+
+        .audio-wave {
+            position: absolute;
+            top: 20px;
+            left: 20px;
+            width: 100px;
+            height: 40px;
+            display: flex;
+            align-items: flex-end;
+            gap: 3px;
+        }
+
+        .wave-bar {
+            width: 4px;
+            background: linear-gradient(to top, #667eea, #764ba2);
+            border-radius: 2px;
+            animation: wave 1.5s ease-in-out infinite;
+        }
+
+        .wave-bar:nth-child(1) { animation-delay: 0s; }
+        .wave-bar:nth-child(2) { animation-delay: 0.1s; }
+        .wave-bar:nth-child(3) { animation-delay: 0.2s; }
+        .wave-bar:nth-child(4) { animation-delay: 0.3s; }
+        .wave-bar:nth-child(5) { animation-delay: 0.4s; }
+
+        @keyframes wave {
+            0%, 100% { height: 10px; }
+            50% { height: 30px; }
+        }
+
+        @media (max-width: 768px) {
+            .slide {
+                padding: 30px 20px;
+            }
+            
+            .slide h1 {
+                font-size: 2.5rem;
+            }
+            
+            .slide h2 {
+                font-size: 2rem;
+            }
+            
+            .trend-grid,
+            .innovation-grid,
+            .papers-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="presentation-container">
+        <div class="progress-bar" id="progressBar"></div>
+        <div class="slide-counter" id="slideCounter">1 / 6</div>
+        
+        <div class="audio-wave">
+            <div class="wave-bar"></div>
+            <div class="wave-bar"></div>
+            <div class="wave-bar"></div>
+            <div class="wave-bar"></div>
+            <div class="wave-bar"></div>
+        </div>
+
+        <!-- 幻灯片 1: 标题页 -->
+        <div class="slide active">
+            <h1>🎵 音频事件检测 (AED)</h1>
+            <p class="intro-text">
+                音频事件检测是识别和定位音频记录中特定声音的技术，<br>
+                在医学、公共安全等多个领域都有重要应用。<br>
+                让我们一起探索AED研究的最新趋势和前沿技术！
+            </p>
+        </div>
+
+        <!-- 幻灯片 2: 关键趋势 -->
+        <div class="slide">
+            <h2>🚀 关键趋势与概念</h2>
+            <div class="content">
+                <div class="trend-grid">
+                    <div class="trend-card">
+                        <h4>🎯 统一音频事件检测 (UAED)</h4>
+                        <p>旨在全面分析音频数据，检测语音和非语音声音，弥合传统声音事件检测(SED)和说话人分离(SD)之间的差距。</p>
+                    </div>
+                    <div class="trend-card">
+                        <h4>🪟 窗口级模型</h4>
+                        <p>基于固定时间窗口的音频事件检测方法，适用于实时处理场景。</p>
+                    </div>
+                    <div class="trend-card">
+                        <h4>📋 提案式模型</h4>
+                        <p>通过生成候选区域来检测音频事件的先进方法，提高检测精度。</p>
+                    </div>
+                    <div class="trend-card">
+                        <h4>🧠 神经网络架构</h4>
+                        <p>比较CRNN、纯卷积网络、纯循环网络和Transformer架构在音频事件检测中的性能。</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 幻灯片 3: 挑战与解决方案 -->
+        <div class="slide">
+            <h2>⚡ 挑战与解决方案</h2>
+            <div class="content">
+                <h3>主要挑战：</h3>
+                <ul class="challenge-list">
+                    <li>
+                        <strong>📊 数据稀缺：</strong> 缺乏强标注数据是主要挑战。弱监督学习正在被探索，使用多实例学习(MIL)等方法来克服这一问题。
+                    </li>
+                    <li>
+                        <strong>📈 评估与基准测试：</strong> DCASE挑战赛提供了标准化的评估框架，推动了领域的发展。
+                    </li>
+                </ul>
+            </div>
+        </div>
+
+        <!-- 幻灯片 4: 最新创新 -->
+        <div class="slide">
+            <h2>💡 最新创新技术</h2>
+            <div class="content">
+                <div class="innovation-grid">
+                    <div class="innovation-item">
+                        <h4>🎯 少样本学习</h4>
+                        <p>用于在最少训练样本的情况下检测声音事件，这在标注数据有限时特别有用。通过元学习和迁移学习技术，实现快速适应新的音频事件类别。</p>
+                    </div>
+                    <div class="innovation-item">
+                        <h4>🔗 统一框架</h4>
+                        <p>T-UAED等框架利用声音事件检测和说话人分离之间的任务交互，通过多任务学习提高整体性能，实现更全面的音频理解。</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 幻灯片 5: 重要论文 -->
+        <div class="slide">
+            <h2>📚 领域重要论文</h2>
+            <div class="content">
+                <div class="papers-grid">
+                    <div class="paper-card">
+                        <h4>统一音频事件检测</h4>
+                        <p>介绍了UAED概念，旨在提供包含语音和非语音声音的音频数据的全面分析。</p>
+                        <a href="https://arxiv.org/html/2409.08552v1" class="paper-link" target="_blank">查看论文 →</a>
+                    </div>
+                    <div class="paper-card">
+                        <h4>使用弱标注数据的音频事件检测</h4>
+                        <p>讨论使用弱标注数据训练声学事件检测器，将其框架为多实例学习(MIL)问题。</p>
+                        <a href="https://arxiv.org/abs/1605.02401" class="paper-link" target="_blank">查看论文 →</a>
+                    </div>
+                    <div class="paper-card">
+                        <h4>基于提案的少样本声音事件检测</h4>
+                        <p>探索语音和环境声音的少样本学习方法，特别是在关键词识别等领域的应用。</p>
+                        <a href="https://arxiv.org/html/2107.13616v2" class="paper-link" target="_blank">查看论文 →</a>
+                    </div>
+                    <div class="paper-card">
+                        <h4>性能与能耗平衡研究</h4>
+                        <p>研究深度学习系统中复杂性增加和能耗升高的趋势，为可持续AI发展提供指导。</p>
+                        <a href="https://arxiv.org/abs/2310.03455" class="paper-link" target="_blank">查看论文 →</a>
+                    </div>
+                    <div class="paper-card">
+                        <h4>DCASE挑战赛</h4>
+                        <p>声学场景和事件检测与分类挑战赛，为音频事件检测领域提供标准化评估平台。</p>
+                        <a href="https://arxiv.org/pdf/2009.02792" class="paper-link" target="_blank">查看论文 →</a>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 幻灯片 6: 总结 -->
+        <div class="slide">
+            <h2>🎉 总结与展望</h2>
+            <div class="content">
+                <div class="intro-text">
+                    <p style="font-size: 1.6rem; margin-bottom: 30px;">
+                        🌟 音频事件检测正在快速发展，从传统的单一任务检测向统一的多模态音频理解转变。
+                    </p>
+                    <p style="font-size: 1.3rem; margin-bottom: 20px;">
+                        🚀 <strong>未来方向：</strong>
+                    </p>
+                    <ul style="text-align: left; font-size: 1.2rem; line-height: 2;">
+                        <li>更高效的少样本学习算法</li>
+                        <li>实时音频事件检测系统</li>
+                        <li>跨模态音频-视觉事件检测</li>
+                        <li>边缘设备上的轻量级模型</li>
+                        <li>可解释的音频AI系统</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+
+        <div class="navigation">
+            <button class="nav-btn" id="prevBtn" onclick="changeSlide(-1)">← 上一页</button>
+            <button class="nav-btn" id="nextBtn" onclick="changeSlide(1)">下一页 →</button>
+        </div>
+    </div>
+
+    <script>
+        let currentSlide = 0;
+        const slides = document.querySelectorAll('.slide');
+        const totalSlides = slides.length;
+
+        function updateSlideCounter() {
+            document.getElementById('slideCounter').textContent = `${currentSlide + 1} / ${totalSlides}`;
+        }
+
+        function updateProgressBar() {
+            const progress = ((currentSlide + 1) / totalSlides) * 100;
+            document.getElementById('progressBar').style.width = progress + '%';
+        }
+
+        function showSlide(n) {
+            slides.forEach((slide, index) => {
+                slide.classList.remove('active', 'prev');
+                if (index === n) {
+                    slide.classList.add('active');
+                } else if (index < n) {
+                    slide.classList.add('prev');
+                }
+            });
+
+            // 更新导航按钮状态
+            document.getElementById('prevBtn').disabled = (n === 0);
+            document.getElementById('nextBtn').disabled = (n === totalSlides - 1);
+
+            updateSlideCounter();
+            updateProgressBar();
+        }
+
+        function changeSlide(direction) {
+            const newSlide = currentSlide + direction;
+            if (newSlide >= 0 && newSlide < totalSlides) {
+                currentSlide = newSlide;
+                showSlide(currentSlide);
+            }
+        }
+
+        // 键盘导航
+        document.addEventListener('keydown', function(e) {
+            if (e.key === 'ArrowLeft') {
+                changeSlide(-1);
+            } else if (e.key === 'ArrowRight') {
+                changeSlide(1);
+            }
+        });
+
+        // 触摸滑动支持
+        let startX = 0;
+        let endX = 0;
+
+        document.addEventListener('touchstart', function(e) {
+            startX = e.touches[0].clientX;
+        });
+
+        document.addEventListener('touchend', function(e) {
+            endX = e.changedTouches[0].clientX;
+            const diff = startX - endX;
+            
+            if (Math.abs(diff) > 50) { // 最小滑动距离
+                if (diff > 0) {
+                    changeSlide(1); // 向左滑动，下一页
+                } else {
+                    changeSlide(-1); // 向右滑动，上一页
+                }
+            }
+        });
+
+        // 初始化
+        showSlide(0);
+
+        // 自动播放功能（可选）
+        let autoPlay = false;
+        let autoPlayInterval;
+
+        function toggleAutoPlay() {
+            if (autoPlay) {
+                clearInterval(autoPlayInterval);
+                autoPlay = false;
+            } else {
+                autoPlayInterval = setInterval(() => {
+                    if (currentSlide < totalSlides - 1) {
+                        changeSlide(1);
+                    } else {
+                        currentSlide = -1;
+                        changeSlide(1);
+                    }
+                }, 5000);
+                autoPlay = true;
+            }
+        }
+
+        // 双击切换自动播放
+        document.addEventListener('dblclick', toggleAutoPlay);
+    </script>
+</body>
+</html> 
